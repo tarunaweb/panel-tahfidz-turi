@@ -71,7 +71,7 @@
       }
 
       // Ambil semua baris dengan pagination otomatis (aman meski data > 1.000 baris)
-      const TABLES = { kelas: ['nama_kelas', 'nama_kelas'], asatidz: ['id', 'id'], santri: ['urutan', 'nis'], target_kategori: ['urutan', 'id'], target_periode: ['tgl_mulai', 'id'], hari_aktif_bulanan: ['bulan', 'bulan'], sesi_config: ['id', 'id'], setoran_halaqoh: ['tanggal', 'id'], ujian_lajnah: ['tanggal', 'id'], pengguna: ['id', 'id'], app_config: ['id', 'id'], app_slides: ['urutan', 'id'] };
+      const TABLES = { kelas: ['urutan', 'nama_kelas'], asatidz: ['urutan', 'id'], santri: ['urutan', 'nis'], target_kategori: ['urutan', 'id'], target_periode: ['tgl_mulai', 'id'], hari_aktif_bulanan: ['bulan', 'bulan'], sesi_config: ['id', 'id'], setoran_halaqoh: ['tanggal', 'id'], ujian_lajnah: ['tanggal', 'id'], pengguna: ['id', 'id'], app_config: ['id', 'id'], app_slides: ['urutan', 'id'] };
       const HISTORY = ['setoran_halaqoh', 'ujian_lajnah'];
       const RAW = {};
       let lastSync = 0;
@@ -535,16 +535,17 @@
       async function saveBulkMaster(sheetName, ops) {
         if (!client) throw new Error('Supabase belum terhubung.');
         if (!ops || !ops.length) return;
+        const mulai = Date.now(); // nomor urut mengikuti baris bulk input
         if (sheetName === 'Santri') {
-          const rows = ops.map((o) => mapSantriRow(o.item));
+          const rows = ops.map((o, i) => ({ ...mapSantriRow(o.item), urutan: mulai + i }));
           const { error } = await client.from('santri').upsert(rows, { onConflict: 'nis' });
           if (error) throw error;
         } else if (sheetName === 'Asatidz') {
-          const rows = ops.map((o) => mapAsatidzRow(o.item));
+          const rows = ops.map((o, i) => ({ ...mapAsatidzRow(o.item), urutan: mulai + i }));
           const { error } = await client.from('asatidz').upsert(rows, { onConflict: 'id' });
           if (error) throw error;
         } else if (sheetName === 'Kelas') {
-          const rows = ops.map((o) => mapKelasRow(o.item));
+          const rows = ops.map((o, i) => ({ ...mapKelasRow(o.item), urutan: mulai + i }));
           const { error } = await client.from('kelas').upsert(rows, { onConflict: 'nama_kelas' });
           if (error) throw error;
         }
@@ -6089,9 +6090,7 @@ html[data-peran="k"] :is(:has(> #hl-selectKelas), :has(> #lj-selectKelas), :has(
 
       halaqohList = Array.from(halSet);
       santriList = Array.from(santriMap.values());
-      kelasList = Array.from(new Set(santriList.map(s => s.kelas).filter(Boolean))).sort((a, b) =>
-        a.localeCompare(b, 'id', { numeric: true })
-      );
+      kelasList = Array.from(new Set(santriList.map(s => s.kelas).filter(Boolean))).sort(window.THFMaster().urutKelas);
 
       const M = THFMaster();
       if (M.santri.length) {
@@ -6853,12 +6852,16 @@ html[data-peran="k"] :is(:has(> #hl-selectKelas), :has(> #lj-selectKelas), :has(
           santri = db.santri || [];
         const pos = new Map(santri.map((s, i) => [String(s.nis), i]));
         const urut = s => (pos.has(String(s.nis)) ? pos.get(String(s.nis)) : 1e9);
+        const kpos = new Map((db.kelas || []).map((k, i) => [String(k.namaKelas), i]));
+        const urutK = k => (kpos.has(String(k)) ? kpos.get(String(k)) : 1e9);
+        const urutKelas = (a, b) => urutK(a) - urutK(b) || String(a).localeCompare(String(b), 'id', { numeric: true });
         return {
+          urutKelas,
           santri,
           halaqoh: [...new Set((db.asatidz || []).map(a => a.namaHalaqoh).filter(Boolean))],
           kelas: [...new Set((db.kelas || []).map(k => k.namaKelas).filter(Boolean))],
           urut: (a, b) => urut(a) - urut(b),
-          rombel: (a, b) => String(a.kelas).localeCompare(String(b.kelas), 'id', { numeric: true }) || urut(a) - urut(b),
+          rombel: (a, b) => urutKelas(a.kelas, b.kelas) || urut(a) - urut(b),
           waktu: r => {
             const t = String(r.sesi || r.kehadiran || '').toLowerCase();
             return r.tanggal + '|' + (['subuh', 'dhuha', 'asar', 'ashar', 'maghrib', 'isya'].findIndex(x => t.includes(x)) + 1);
@@ -7311,9 +7314,7 @@ html[data-peran="k"] :is(:has(> #hl-selectKelas), :has(> #lj-selectKelas), :has(
       };
       // Sumber tunggal daftar kelas resmi dari modul Data Kelas
       const getMasterKelasList = () =>
-        [...new Set((MasterMod.db.kelas || []).map(k => String(k.namaKelas || '').trim()).filter(Boolean))].sort((a, b) =>
-          a.localeCompare(b, 'id', { numeric: true })
-        );
+        [...new Set((MasterMod.db.kelas || []).map(k => String(k.namaKelas || '').trim()).filter(Boolean))].sort(window.THFMaster().urutKelas);
       // Bangun peta kategori target langsung dari modul Pengaturan Target
       const buildKategoriMapFromSettings = () => {
         const map = {};
@@ -7616,9 +7617,7 @@ html[data-peran="k"] :is(:has(> #hl-selectKelas), :has(> #lj-selectKelas), :has(
       const FALLBACK_SANTRI_TUPLES = window.THFShared.SHARED_SANTRI_TUPLES;
 
       const getKelasList = santri =>
-        [...new Set((santri || []).map(s => s.kelas).filter(Boolean))].sort((a, b) =>
-          a.localeCompare(b, 'id', { numeric: true })
-        );
+        [...new Set((santri || []).map(s => s.kelas).filter(Boolean))].sort(window.THFMaster().urutKelas);
 
       function buildInputDataFromTHF(sesiCfg) {
         if (window.THF.ada()) {
