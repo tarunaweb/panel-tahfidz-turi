@@ -3991,7 +3991,7 @@ html[data-peran="k"] :is(:has(> #hl-selectKelas), :has(> #lj-selectKelas), :has(
           </div>
           <div class="col-3 form-col-sm-3">
             <label class="control-label" for="sHal">Halaman (0–20)</label>
-            <input type="number" id="sHal" class="control-input text-center fw-bold" min="0" max="20" step="0.5" value="0" />
+            <input type="number" id="sHal" class="control-input text-center fw-bold" min="0" max="20" step="any" value="0" />
           </div>
           <div class="col-6 form-col-sm-6">
             <label class="control-label" for="sTarget">Kategori Target</label>
@@ -4150,7 +4150,7 @@ html[data-peran="k"] :is(:has(> #hl-selectKelas), :has(> #lj-selectKelas), :has(
           <div class="col-5 form-col-sm-4">
             <label for="st-inpHalamanZiyadah" class="control-label">Tambahan / Ziyadah</label>
             <div class="ig">
-              <input type="number" id="st-inpHalamanZiyadah" class="control-input text-center fw-bold" step="0.5" min="0.5" max="20" value="1" />
+              <input type="number" id="st-inpHalamanZiyadah" class="control-input text-center fw-bold" step="any" min="0" max="20" value="1" />
               <span class="ig-addon ig-addon-lg">Hal</span>
             </div>
             <div class="form-hint">Setoran 1x ziyadah</div>
@@ -6004,6 +6004,7 @@ html[data-peran="k"] :is(:has(> #hl-selectKelas), :has(> #lj-selectKelas), :has(
   </div>
 
   <div class="main-workspace">
+    <style>@media (max-width:640px){#summaryCard .stat-mini-grid{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:1fr!important;grid-template-columns:none!important;gap:8px!important;width:100%!important}#summaryCard .stat-mini{min-width:0!important;padding:8px 4px!important;text-align:center}#summaryCard+.sub-nav-pills{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:4px!important;padding:4px!important;overflow:visible!important}#summaryCard+.sub-nav-pills .nav-link{min-width:0!important;width:100%;white-space:normal!important;line-height:1.25;padding:8px 2px!important;font-size:12px!important;text-align:center}#summaryCard+.sub-nav-pills .nav-link i{display:block;margin:0!important}}</style>
     <div class="summary-card" id="summaryCard"></div>
     <div class="sub-nav-pills" role="tablist">
       <button type="button" class="nav-link active" data-tab="GABUNG" onclick="setTab('GABUNG')">
@@ -10527,8 +10528,8 @@ html[data-peran="k"] :is(:has(> #hl-selectKelas), :has(> #lj-selectKelas), :has(
           const bobotS = parseInt($('st-inpLajnahSimakan').value, 10) || 0;
           const bobotM = parseInt($('st-inpLajnahMurajaah').value, 10) || 0;
 
-          if (!nama || !/^[a-zA-Z\s]+$/.test(nama)) {
-            alertBox('Validasi Nama Target', 'Nama target wajib diisi dan hanya boleh menggunakan huruf.');
+          if (!nama || !/^[a-zA-Z0-9\s]+$/.test(nama)) {
+            alertBox('Validasi Nama Target', 'Nama target wajib diisi dan hanya boleh menggunakan huruf dan angka.');
             return;
           }
           if (isNaN(hal) || hal <= 0) {
