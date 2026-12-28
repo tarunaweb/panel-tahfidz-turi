@@ -148,7 +148,9 @@
         try { t = JSON.parse(localStorage.getItem(TIKET)); } catch (_) {}
         if (!t || !t.token) return;
         sesi = t;
-        const { data, error } = await client.rpc('siapa_saya');
+        // Baris akun ini hanya terbaca kalau tiketnya masih berlaku
+        const { data: baris, error } = await client.from('pengguna').select('id,role,ref,status').eq('id', t.id);
+        const data = baris && baris[0] && baris[0].status === 'Aktif' ? { id: baris[0].id, role: baris[0].role, ref: baris[0].ref } : null;
         if (error) { sesi = null; return; } // gagal jaringan: tiket tetap disimpan
         if (!data) {
           try { localStorage.removeItem(TIKET); indexedDB.deleteDatabase(masterName()); indexedDB.deleteDatabase(dbName(lingkup(t))); } catch (_) {}
